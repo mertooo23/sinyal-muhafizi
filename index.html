@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sinyal Muhafızı - Dikkat ve Koordinasyon Oyunu</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Üst Bilgi Çubuğu (Sadece Oyun Sırasında) -->
+    <header id="hud" class="hud hidden" aria-label="Oyun Bilgi Paneli">
+      <div class="hud-group">
+        <div class="hud-pill" title="Güncel Aşama">
+          <span class="hud-label">AŞAMA</span>
+          <span id="hud-stage" class="hud-value">1 / 4</span>
+        </div>
+        <div class="hud-pill score-pill" title="Toplam Puan">
+          <span class="hud-label">PUAN</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="progress-wrap" aria-label="Aşama İlerlemesi">
+          <div id="hud-progress-bar" class="progress-bar"></div>
+        </div>
+        <div id="hud-task-text" class="hud-task">Hedef hazırlanıyor...</div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-pill timer-pill" title="Kalan Süre">
+          <span class="hud-label">SÜRE</span>
+          <span id="hud-timer" class="hud-value">45</span>
+        </div>
+        <div class="hud-pill lives-pill" title="Kalan Hata Hakkı">
+          <span class="hud-label">CAN</span>
+          <span id="hud-lives" class="hud-value">♥♥♥</span>
+        </div>
+        <button id="btn-sound-hud" class="icon-btn" type="button" aria-label="Sesi aç veya kapat" title="Ses">🔊</button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Oyunu duraklat" title="Duraklat">⏸</button>
+      </div>
+    </header>
+
+    <!-- ANA MENÜ -->
+    <main id="screen-menu" class="screen active">
+      <div class="card hero-card">
+        <div class="logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52">
+            <circle cx="32" cy="32" r="28" fill="#0f172a" stroke="#38bdf8" stroke-width="4" />
+            <path d="M18 34 L27 25 L35 37 L46 20" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="46" cy="20" r="4" fill="#facc15" />
+          </svg>
+        </div>
+        <h1 class="game-title">SİNYAL MUHAFIZI</h1>
+        <p class="game-subtitle">
+          Aydınlık Şehir’in iletişim ağı fırtınadan sonra senkronizasyonunu kaybetti.
+          <strong>4 farklı aşamada</strong> dikkatini, görsel algını ve el-göz koordinasyonunu kullanarak tüm istasyonları yeniden devreye al!
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-start-game" class="btn btn-primary btn-lg" type="button">🚀 Oyuna Başla</button>
+          <button id="btn-sound-menu" class="btn btn-secondary" type="button">🔊 Ses: Açık</button>
+        </div>
+
+        <div class="info-grid">
+          <section class="info-box">
+            <h2>🎮 Nasıl Oynanır?</h2>
+            <ul>
+              <li><strong>Aşama 1 (Görsel Tarama):</strong> Hedef sembolü bulup seç.</li>
+              <li><strong>Aşama 2 (Ritim Hattı):</strong> Hareketli enerji düğümünü doğru anda yakala (tıkla / dokun / Boşluk).</li>
+              <li><strong>Aşama 3 (Seçici Filtre):</strong> Renk-kelime tuzaklarına kanmadan doğru sinyali seç (← / → veya butonlar).</li>
+              <li><strong>Aşama 4 (Ana Reaktör):</strong> Tüm becerilerini birleştirip final görevini tamamla!</li>
+            </ul>
+          </section>
+
+          <section class="info-box">
+            <h2>📜 Oyun Kuralları</h2>
+            <ul>
+              <li>Her aşamanın kendi <strong>süre sınırı</strong> ve <strong>hedef görev sayısı</strong> vardır.</li>
+              <li>Doğru hamleler puan kazandırır; seri (kombo) yapmak bonus puan verir.</li>
+              <li>Yanlış hamleler puan kaybettirir ve <strong>can (hata hakkı)</strong> azaltır.</li>
+              <li>Oyuncunun aşama atlamasına veya oyun bitişinden sonra puan toplamasına izin verilmez.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- AŞAMA HAZIRLIK EKRANI (READY) -->
+    <section id="screen-ready" class="screen">
+      <div class="card modal-card">
+        <div id="ready-badge" class="stage-chip">AŞAMA 1 / 4</div>
+        <h2 id="ready-title" class="modal-title">Görsel Tarama</h2>
+        <p id="ready-story" class="modal-desc"></p>
+        <div class="rules-pill-box">
+          <span id="ready-rule-goal"></span>
+          <span id="ready-rule-time"></span>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-begin-stage" class="btn btn-primary btn-lg" type="button">▶ Aşamayı Başlat</button>
+          <button id="btn-ready-menu" class="btn btn-secondary" type="button">Ana Menü</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AKTİF OYUN ALANI (PLAYING) -->
+    <section id="screen-play" class="screen">
+      <div id="play-arena" class="play-arena" aria-live="polite">
+        <div id="feedback-toast" class="feedback-toast hidden"></div>
+        <div id="stage-content" class="stage-content"></div>
+      </div>
+    </section>
+
+    <!-- DURAKLATMA (PAUSED) -->
+    <section id="screen-paused" class="screen overlay-screen">
+      <div class="card modal-card">
+        <h2 class="modal-title">⏸ Oyun Duraklatıldı</h2>
+        <p class="modal-desc">Hazır olduğunda kaldığın yerden devam edebilirsin.</p>
+        <div class="menu-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">▶ Devam Et</button>
+          <button id="btn-restart-from-pause" class="btn btn-secondary" type="button">🔄 Yeniden Başlat</button>
+          <button id="btn-menu-from-pause" class="btn btn-ghost" type="button">Ana Menü</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AŞAMA TAMAMLANDI (STAGE_COMPLETE) -->
+    <section id="screen-stage-complete" class="screen overlay-screen">
+      <div class="card modal-card">
+        <div class="stage-chip success-chip">AŞAMA TAMAMLANDI!</div>
+        <h2 id="sc-title" class="modal-title">Harika İş!</h2>
+        <p id="sc-message" class="modal-desc"></p>
+        <div class="stat-row">
+          <div class="stat-box"><span>Aşama Puanı</span><strong id="sc-points">0</strong></div>
+          <div class="stat-box"><span>Süre Bonusu</span><strong id="sc-bonus">0</strong></div>
+          <div class="stat-box"><span>Doğruluk</span><strong id="sc-accuracy">%0</strong></div>
+        </div>
+        <div class="menu-actions">
+          <button id="btn-next-stage" class="btn btn-primary btn-lg" type="button">➡ Sonraki Aşama</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- OYUN SONU (GAME_OVER) -->
+    <section id="screen-gameover" class="screen">
+      <div class="card summary-card">
+        <div id="go-chip" class="stage-chip">OPERASYON SONU</div>
+        <h2 id="go-title" class="modal-title">Tebrikler, Şehir Kurtarıldı!</h2>
+        <p id="go-summary-text" class="modal-desc"></p>
+
+        <div class="stat-grid">
+          <div class="stat-box"><span>Toplam Puan</span><strong id="go-score">0</strong></div>
+          <div class="stat-box"><span>Tamamlanan Aşama</span><strong id="go-stages">0 / 4</strong></div>
+          <div class="stat-box"><span>Doğru Hamle</span><strong id="go-correct">0</strong></div>
+          <div class="stat-box"><span>Yanlış Hamle</span><strong id="go-wrong">0</strong></div>
+          <div class="stat-box"><span>Başarı Yüzdesi</span><strong id="go-accuracy">%0</strong></div>
+          <div class="stat-box"><span>Toplam Süre</span><strong id="go-time">0 sn</strong></div>
+        </div>
+
+        <div class="badges-section">
+          <h3>🏅 Kazanılan Rozetler</h3>
+          <div id="go-badges" class="badges-list"></div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-play-again" class="btn btn-primary btn-lg" type="button">🔄 Yeniden Oyna</button>
+          <button id="btn-go-menu" class="btn btn-secondary" type="button">🏠 Ana Menü</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
